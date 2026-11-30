@@ -40,15 +40,26 @@ public class RegisterActivity extends BaseActivity {
         String passVal = password.getText().toString().trim();
         String confirmVal = confirmPassword.getText().toString().trim();
 
-        if (nombreVal.isEmpty() || apellidoVal.isEmpty() || confirmVal.isEmpty() || passVal.isEmpty() || confirmVal.isEmpty()) {
-            Toast.makeText(this, "Completa todos los campos", Toast.LENGTH_SHORT).show();
+        // El error sale debajo de cada campo que falta (antes solo decía "Completa todos los campos").
+        CamposFormulario.limpiar(nombre, apellido, correo, password, confirmPassword);
+        boolean falta = CamposFormulario.vacio(nombre, "Escribe tu nombre");
+        falta |= CamposFormulario.vacio(apellido, "Escribe tu apellido");
+        falta |= CamposFormulario.vacio(correo, "Escribe tu correo");
+        falta |= CamposFormulario.vacio(password, "Escribe una contraseña");
+        falta |= CamposFormulario.vacio(confirmPassword, "Repite la contraseña");
+        if (!falta && !passVal.equals(confirmVal)) {
+            CamposFormulario.error(confirmPassword, "Las contraseñas no coinciden");
+            falta = true;
+        }
+        if (falta) {
+            CamposFormulario.enfocarPrimero(nombre, apellido, correo, password, confirmPassword);
             return;
         }
 
-        if (!passVal.equals(confirmVal)){
-            Toast.makeText(this, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        // Mientras se crea la cuenta el botón no se puede tocar otra vez (así no se envía dos veces).
+        btnCrear.setEnabled(false);
+        CharSequence textoBoton = btnCrear.getText();
+        btnCrear.setText("Creando cuenta…");
 
         RegisterRequest request = new RegisterRequest(
                 nombreVal,
@@ -62,14 +73,16 @@ public class RegisterActivity extends BaseActivity {
         call.enqueue(new Callback<RegisterResponse>() {
             @Override
             public void onResponse(Call<RegisterResponse> call, Response<RegisterResponse> response) {
+                btnCrear.setEnabled(true);
+                btnCrear.setText(textoBoton);
 
                 if (response.isSuccessful() && response.body() != null) {
                     Toast.makeText(RegisterActivity.this, "Registro exitoso " + response.body().getMensaje(), Toast.LENGTH_LONG).show();
                     finish();
                 } else if (response.code() == 409) {
                     // El servidor responde 409 cuando el correo ya existe (400 = datos incompletos).
-                    Toast.makeText(RegisterActivity.this,
-                            ErrorApi.de(response, "El correo ya está registrado."), Toast.LENGTH_LONG).show();
+                    CamposFormulario.error(correo, ErrorApi.de(response, "El correo ya está registrado."));
+                    correo.requestFocus();
                 } else {
                     // 400 (contraseña o correo no válidos), 429 (demasiados intentos: "Espera N segundos…")
                     // o error del servidor. El servidor explica el motivo.
@@ -79,6 +92,8 @@ public class RegisterActivity extends BaseActivity {
 
             @Override
             public void onFailure(Call<RegisterResponse> call, Throwable t) {
+                btnCrear.setEnabled(true);
+                btnCrear.setText(textoBoton);
 
                 Toast.makeText(RegisterActivity.this, ErrorApi.SIN_CONEXION, Toast.LENGTH_LONG).show();
 

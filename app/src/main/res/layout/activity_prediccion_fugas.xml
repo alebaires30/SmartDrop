@@ -13,7 +13,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
-        android:background="@color/surface"
+        android:background="@drawable/bg_encabezado_agua"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/space_1"
@@ -88,6 +88,44 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- PB060: Umbral de Alerta de Presión; "Cambiar" abre un cuadro para escribir el valor. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/gutter"
+        android:layout_marginEnd="@dimen/space_2"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/touch_min"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvUmbralPresion"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:text="Umbral de Alerta de Presión: cargando…"
+            android:textAppearance="@style/TextAppearance.SmartDrop.BodySmall" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCambiarUmbral"
+            style="@style/Widget.SmartDrop.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="Cambiar el umbral de alerta de presión"
+            android:text="Cambiar" />
+    </LinearLayout>
+
+    <!-- Fugas activas ordenadas por severidad, cada una con Marcar como atendida (PB034). -->
+    <LinearLayout
+        android:id="@+id/llFugasActivas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/gutter"
+        android:layout_marginEnd="@dimen/gutter"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -107,6 +145,8 @@
 
     <TextView
         android:id="@+id/tvSinDatos"
+        android:drawablePadding="@dimen/space_3"
+        app:drawableTopCompat="@drawable/ic_gotita_vacia"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"

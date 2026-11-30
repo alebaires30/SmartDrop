@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marca para no vigilar dos veces el mismo campo al quitar su error (CamposFormulario). -->
+    <item name="campo_error_vigilado" type="id" />
+    <item name="numero_contado" type="id" />
+</resources>

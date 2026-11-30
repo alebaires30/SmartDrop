@@ -79,18 +79,24 @@ final class GotitaVista implements Gotita.Vista {
     private final Map<String, View> secciones = new HashMap<>();
 
     private final Runnable ocultarBurbuja = this::ocultarBurbuja;
+    // Carita de Gotita según el momento: feliz (la de siempre), preocupada o celebrando. Igual que en la web.
+    private int caraReposo = R.drawable.ic_gotita;
+    private String animoFijo = "feliz";
+    private final Runnable volverAlAnimoFijo = () -> ponerAnimo(animoFijo, 0);
     // Esconde el panel si nadie lo usa en 2 minutos (la conversación sigue igual al volver a abrirlo).
     private final Runnable revisarInactividad = this::cerrarSiNadieLoUsa;
     private final Runnable mover = new Runnable() {
         @Override
         public void run() {
             bocaAbierta = !bocaAbierta;
-            gota.setImageResource(bocaAbierta ? R.drawable.ic_gotita_hablando : R.drawable.ic_gotita);
+            gota.setImageResource(bocaAbierta ? R.drawable.ic_gotita_hablando : caraReposo);
             principal.postDelayed(this, 170);
         }
     };
 
     /** Pone a Gotita en la pantalla si hay sesión iniciada (no en el login, registro ni la portada). */
+    private GotitaPresentacion presentacion;
+
     static GotitaVista adjuntar(Activity actividad) {
         String nombre = actividad.getClass().getSimpleName();
         if ("SplashActivity".equals(nombre) || "MainActivity".equals(nombre) || "RegisterActivity".equals(nombre)) {
@@ -125,7 +131,7 @@ final class GotitaVista implements Gotita.Vista {
         boton.setFocusable(true);
         boton.setContentDescription("Gotita, tu asistente. Toca para abrir el chat; mantén presionado para hablarle.");
         gota = new ImageView(actividad);
-        gota.setImageResource(R.drawable.ic_gotita);
+        gota.setImageResource(caraReposo);
         boton.addView(gota, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
         FrameLayout.LayoutParams lpBoton = new FrameLayout.LayoutParams(dp(60), dp(60), Gravity.BOTTOM | Gravity.END);
         boolean conBarraInferior = tieneBarraInferior(contenido);
@@ -168,6 +174,10 @@ final class GotitaVista implements Gotita.Vista {
             return insets;
         });
         ViewCompat.requestApplyInsets(capa);
+
+        // Para que el usuario note a Gotita: letrero y presentación las primeras veces.
+        presentacion = GotitaPresentacion.preparar(actividad, capa, boton, lpBoton.bottomMargin,
+                gotita.esAdmin(), this::abrirPanel);
 
         gotita.conectar(this);
         alCambiarAjustes();
@@ -331,7 +341,7 @@ final class GotitaVista implements Gotita.Vista {
             animacion = null;
         }
         bocaAbierta = false;
-        gota.setImageResource(R.drawable.ic_gotita);
+        gota.setImageResource(caraReposo);
         gota.setScaleX(1f);
         gota.setScaleY(1f);
         gota.setRotation(0f);
@@ -404,6 +414,8 @@ final class GotitaVista implements Gotita.Vista {
     @Override
     public void alMostrarBurbuja(String texto, String destino, boolean esAviso) {
         if (panelAbierto()) return;
+        if (presentacion != null) presentacion.ocultarTarjeta();
+        if (esAviso) ponerAnimo("preocupada", 20000);
         destinoBurbuja = destino;
         burbujaTexto.setText(texto);
         burbujaVer.setText(gotita.t("ver"));
@@ -413,6 +425,41 @@ final class GotitaVista implements Gotita.Vista {
         burbuja.setVisibility(View.VISIBLE);
         principal.removeCallbacks(ocultarBurbuja);
         principal.postDelayed(ocultarBurbuja, esAviso ? 20000 : 12000);
+    }
+
+    /**
+     * Cambia la carita de Gotita: "preocupada" (fuga, tanque bajo, un aviso), "celebrando" (ahorró agua)
+     * o "feliz". Con duracion 0 se queda así; si no, vuelve sola a la cara de antes.
+     */
+    void ponerAnimo(String animo, long duracion) {
+        principal.removeCallbacks(volverAlAnimoFijo);
+        if (duracion <= 0) animoFijo = animo;
+        int cara = "preocupada".equals(animo) ? R.drawable.ic_gotita_preocupada
+                : "celebrando".equals(animo) ? R.drawable.ic_gotita_celebrando : R.drawable.ic_gotita;
+        boolean cambio = cara != caraReposo;
+        caraReposo = cara;
+        if (!bocaAbierta) gota.setImageResource(caraReposo);
+        if (cambio && "celebrando".equals(animo) && animacion == null && !animacionesApagadas()) {
+            // Tres brinquitos de alegría.
+            android.animation.ObjectAnimator brinco = android.animation.ObjectAnimator.ofFloat(gota, View.TRANSLATION_Y, 0f, -dpBrinco(), 0f);
+            brinco.setDuration(450);
+            brinco.setRepeatCount(2);
+            brinco.start();
+        }
+        if (duracion > 0) principal.postDelayed(volverAlAnimoFijo, duracion);
+    }
+
+    private float dpBrinco() {
+        return 7 * actividad.getResources().getDisplayMetrics().density;
+    }
+
+    private boolean animacionesApagadas() {
+        try {
+            return android.provider.Settings.Global.getFloat(actividad.getContentResolver(),
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void ocultarBurbuja() {
@@ -462,6 +509,7 @@ final class GotitaVista implements Gotita.Vista {
     // ── Panel ──
 
     private void abrirPanel() {
+        if (presentacion != null) presentacion.yaLaConoce();
         ocultarBurbuja();
         if (panel == null) crearPanel();
         alCambiarAjustes();

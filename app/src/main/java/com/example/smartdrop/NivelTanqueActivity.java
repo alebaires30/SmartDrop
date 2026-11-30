@@ -67,20 +67,25 @@ public class NivelTanqueActivity extends BaseActivity {
     private void cargarNivel() {
         if (cargaEnProgreso) return;
         cargaEnProgreso = true;
+        empezarCarga();
 
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerEstadoAgua().enqueue(new Callback<EstadoAguaResponse>() {
             @Override
             public void onResponse(Call<EstadoAguaResponse> call, Response<EstadoAguaResponse> response) {
                 cargaEnProgreso = false;
-                if (!response.isSuccessful() || response.body() == null || response.body().getNivel() == null) return;
+                if (!response.isSuccessful() || response.body() == null || response.body().getNivel() == null) { cargaFallida(NivelTanqueActivity.this::cargarNivel); return; }
+                cargaLista();
                 ultimoNivel = response.body().getNivel();
+                // Tanque muy bajo: Gotita se pone preocupada mientras siga así.
+                animoGotita("rojo".equals(ultimoNivel.getColor()) ? "preocupada" : "feliz", 0);
                 pintarNivel();
             }
 
             @Override
             public void onFailure(Call<EstadoAguaResponse> call, Throwable t) {
                 cargaEnProgreso = false;
+                cargaFallida(NivelTanqueActivity.this::cargarNivel);
             }
         });
     }

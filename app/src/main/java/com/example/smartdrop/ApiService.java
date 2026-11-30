@@ -105,6 +105,11 @@ public interface ApiService {
     @GET("v1/ml/predictions/jobs/{id}/")
     Call<PrediccionJobResponse> obtenerEstadoPrediccion(@Path("id") String jobId);
 
+    /** Predicciones anteriores entre dos fechas AAAA-MM-DD (PB058); cualquiera puede ir vacía. */
+    @GET("v1/ml/predictions/history/")
+    Call<com.google.gson.JsonObject> obtenerHistorialPredicciones(@Query("desde") String desde,
+                                                                 @Query("hasta") String hasta);
+
     // ── Predicción de fugas y avisos (admin) ──
     @GET("v1/ml/leaks/")
     Call<FugasResponse> obtenerFugas();
@@ -118,6 +123,17 @@ public interface ApiService {
 
     @POST("v1/ml/leaks/alerts/read/")
     Call<ResponseBody> marcarAlertasFugaLeidas(@Body Map<String, Object> cuerpo);
+
+    /** Marca una fuga como atendida: pasa a Resuelta y sale de las fugas activas (PB034). */
+    @POST("v1/ml/leaks/alerts/{id}/atendida/")
+    Call<ResponseBody> marcarFugaAtendida(@Path("id") long idAlerta, @Body Map<String, Object> cuerpo);
+
+    /** Umbral de Alerta de Presión del detector en vivo, en kPa (PB060). */
+    @GET("v1/ml/leaks/pressure-threshold/")
+    Call<Map<String, Object>> obtenerUmbralPresion();
+
+    @POST("v1/ml/leaks/pressure-threshold/")
+    Call<Map<String, Object>> guardarUmbralPresion(@Body Map<String, Object> cuerpo);
 
     // ── Sistema de reportes ──
     @GET("api/reportes/catalogo/")
@@ -144,6 +160,10 @@ public interface ApiService {
             @Path("id") int idReporte,
             @Body Map<String, String> mensaje
     );
+
+    /** El admin atiende el reporte: pasa de Pendiente a En proceso (PB061). */
+    @POST("api/reportes/{id}/atender/")
+    Call<ResponseBody> atenderReporte(@Path("id") int idReporte);
 
     @Multipart
     @POST("api/reportes/{id}/adjuntar/")

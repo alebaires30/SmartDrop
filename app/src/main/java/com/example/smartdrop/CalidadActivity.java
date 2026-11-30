@@ -58,13 +58,15 @@ public class CalidadActivity extends BaseActivity {
     private void cargarCalidad() {
         if (cargaEnProgreso) return;
         cargaEnProgreso = true;
+        empezarCarga();
 
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerEstadoAgua().enqueue(new Callback<EstadoAguaResponse>() {
             @Override
             public void onResponse(Call<EstadoAguaResponse> call, Response<EstadoAguaResponse> response) {
                 cargaEnProgreso = false;
-                if (!response.isSuccessful() || response.body() == null || response.body().getCalidad() == null) return;
+                if (!response.isSuccessful() || response.body() == null || response.body().getCalidad() == null) { cargaFallida(CalidadActivity.this::cargarCalidad); return; }
+                cargaLista();
                 CalidadData c = response.body().getCalidad();
 
                 tvEstado.setText(c.getEstado());
@@ -83,6 +85,7 @@ public class CalidadActivity extends BaseActivity {
             @Override
             public void onFailure(Call<EstadoAguaResponse> call, Throwable t) {
                 cargaEnProgreso = false;
+                cargaFallida(CalidadActivity.this::cargarCalidad);
             }
         });
     }

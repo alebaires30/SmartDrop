@@ -42,8 +42,11 @@ public class MainActivity extends BaseActivity {
         String passVal   = password.getText().toString().trim();
 
         // Escenario 2: campos vacíos
-        if (correoVal.isEmpty() || passVal.isEmpty()) {
-            Toast.makeText(this, "Completa todos los campos", Toast.LENGTH_SHORT).show();
+        CamposFormulario.limpiar(usuario, password);
+        boolean falta = CamposFormulario.vacio(usuario, "Escribe tu correo");
+        falta |= CamposFormulario.vacio(password, "Escribe tu contraseña");
+        if (falta) {
+            CamposFormulario.enfocarPrimero(usuario, password);
             return;
         }
 

@@ -21,6 +21,9 @@ import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.snackbar.Snackbar;
+import android.widget.FrameLayout;
 import android.content.Intent;
 
 /**
@@ -39,6 +42,14 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
         gotita = GotitaVista.adjuntar(this);
+    }
+
+    /**
+     * Pide una carita a Gotita: "preocupada" (fuga, tanque bajo), "celebrando" (el usuario ahorró agua) o
+     * "feliz". Con duracion 0 se queda así en esta pantalla; si no, vuelve sola a la de antes.
+     */
+    protected void animoGotita(String animo, long duracion) {
+        if (gotita != null) gotita.ponerAnimo(animo, duracion);
     }
 
     @Override
@@ -171,6 +182,97 @@ public abstract class BaseActivity extends AppCompatActivity {
             finish();
             return true;
         });
+    }
+
+    // ── Carga y errores (mismo patrón que la web: "Cargando…" y, si falla, aviso con Reintentar) ──
+
+    private LinearProgressIndicator barraCarga;
+    private Snackbar avisoError;
+    private boolean hayDatos = false;
+
+    /** Antes de pedir datos: si la pantalla aún está vacía, sale una barrita de carga arriba. */
+    protected void empezarCarga() {
+        if (hayDatos) return;
+        View raiz = findViewById(android.R.id.content);
+        if (!(raiz instanceof FrameLayout)) return;
+        if (barraCarga == null) {
+            barraCarga = new LinearProgressIndicator(this);
+            barraCarga.setIndeterminate(true);
+            barraCarga.setContentDescription("Cargando");
+            ((FrameLayout) raiz).addView(barraCarga, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            ViewCompat.setOnApplyWindowInsetsListener(barraCarga, (v, insets) -> {
+                ((FrameLayout.LayoutParams) v.getLayoutParams()).topMargin =
+                        insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(barraCarga);
+        }
+        barraCarga.setVisibility(View.VISIBLE);
+        brilloCarga(true);
+    }
+
+    /**
+     * Mientras la pantalla espera su primer dato, el contenido "respira" suave (como las siluetas grises
+     * de la web), así se nota que algo viene en camino. Se apaga si el teléfono tiene las animaciones apagadas.
+     */
+    private android.animation.ObjectAnimator brillo;
+
+    private void brilloCarga(boolean encender) {
+        View raiz = findViewById(android.R.id.content);
+        View contenido = raiz instanceof ViewGroup ? ((ViewGroup) raiz).getChildAt(0) : null;
+        if (contenido == null) return;
+        if (!encender) {
+            if (brillo != null) brillo.cancel();
+            brillo = null;
+            contenido.setAlpha(1f);
+            return;
+        }
+        if (brillo != null) return;
+        float escala = android.provider.Settings.Global.getFloat(getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        if (escala == 0f) return;
+        brillo = android.animation.ObjectAnimator.ofFloat(contenido, View.ALPHA, 1f, 0.55f);
+        brillo.setDuration(900);
+        brillo.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        brillo.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        brillo.start();
+    }
+
+    /** Los datos llegaron bien: se quita la barra y el aviso de error. */
+    protected void cargaLista() {
+        hayDatos = true;
+        brilloCarga(false);
+        if (barraCarga != null) barraCarga.setVisibility(View.GONE);
+        if (avisoError != null) {
+            avisoError.dismiss();
+            avisoError = null;
+        }
+    }
+
+    /**
+     * No se pudo cargar: aviso que se queda en pantalla con el botón Reintentar (no se borra solo como
+     * un Toast). Si ya había datos, dice que lo que se ve puede no estar al día. Sale una sola vez aunque
+     * la pantalla se refresque cada pocos segundos.
+     */
+    protected void cargaFallida(Runnable reintentar) {
+        brilloCarga(false);
+        if (barraCarga != null) barraCarga.setVisibility(View.GONE);
+        if (avisoError != null && avisoError.isShownOrQueued()) return;
+        View raiz = findViewById(android.R.id.content);
+        if (raiz == null) return;
+        String mensaje = hayDatos
+                ? "No se pudo actualizar. Lo que ves puede no estar al día."
+                : "No se pudieron cargar los datos. Revisa tu internet.";
+        avisoError = Snackbar.make(raiz, mensaje, Snackbar.LENGTH_INDEFINITE)
+                .setAction("Reintentar", v -> {
+                    avisoError = null;
+                    empezarCarga();
+                    reintentar.run();
+                });
+        BottomNavigationView nav = buscarBottomNav(raiz);
+        if (nav != null) avisoError.setAnchorView(nav);
+        avisoError.show();
     }
 
     protected int dp(int value) {

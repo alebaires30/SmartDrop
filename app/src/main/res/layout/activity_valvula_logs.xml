@@ -62,6 +62,15 @@
                         android:text="Cargando…"
                         android:textAppearance="@style/TextAppearance.SmartDrop.Headline" />
 
+                    <!-- Cuánto hace que se revisó el estado de la válvula (PB049). -->
+                    <TextView
+                        android:id="@+id/tvValvulaActualizado"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_1"
+                        android:textAppearance="@style/TextAppearance.SmartDrop.Caption"
+                        android:visibility="gone" />
+
                     <LinearLayout
                         android:id="@+id/layoutTemporizadorActivo"
                         android:layout_width="match_parent"
@@ -301,6 +310,8 @@
 
                     <TextView
                         android:id="@+id/tvLogsVacio"
+                        android:drawablePadding="@dimen/space_3"
+                        app:drawableTopCompat="@drawable/ic_gotita_vacia"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_3"

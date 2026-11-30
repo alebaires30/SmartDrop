@@ -13,7 +13,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
-        android:background="@color/surface"
+        android:background="@drawable/bg_encabezado_agua"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/space_1"
@@ -53,6 +53,17 @@
         android:layout_marginEnd="@dimen/gutter"
         android:text="Realizar predicciones"
         app:icon="@drawable/ic_refresh" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnHistorialPredicciones"
+        style="@style/Widget.SmartDrop.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/gutter"
+        android:layout_marginTop="@dimen/space_2"
+        android:layout_marginEnd="@dimen/gutter"
+        android:text="Historial de predicciones"
+        app:icon="@drawable/ic_history" />
 
     <TextView
         android:id="@+id/tvResultadoPrediccion"
@@ -96,6 +107,8 @@
 
     <TextView
         android:id="@+id/tvSinDatos"
+        android:drawablePadding="@dimen/space_3"
+        app:drawableTopCompat="@drawable/ic_gotita_vacia"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"

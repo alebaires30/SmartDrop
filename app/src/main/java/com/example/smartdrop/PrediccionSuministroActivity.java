@@ -2,6 +2,8 @@ package com.example.smartdrop;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -48,6 +50,8 @@ public class PrediccionSuministroActivity extends BaseActivity {
         tvResultado = findViewById(R.id.tvResultadoPrediccion);
         btnPredicciones = findViewById(R.id.btnRealizarPredicciones);
         btnPredicciones.setOnClickListener(v -> realizarPredicciones());
+        findViewById(R.id.btnHistorialPredicciones).setOnClickListener(v ->
+                startActivity(new Intent(this, HistorialPrediccionesActivity.class)));
 
         adapter = new ZonasPrediccionAdapter(zona -> {
             Intent intent = new Intent(this, ZonaPrediccionDetalleActivity.class);
@@ -61,6 +65,38 @@ public class PrediccionSuministroActivity extends BaseActivity {
 
         swipeRefresh.setOnRefreshListener(this::cargarZonas);
 
+        cargarZonas();
+    }
+
+
+    // PB058: los datos se actualizan solos cada minuto mientras la pantalla está a la vista.
+    private static final long REFRESCO_MS = 60_000;
+    private final Handler refrescoHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refrescoAuto = new Runnable() {
+        @Override
+        public void run() {
+            refrescarSolo();
+            refrescoHandler.postDelayed(this, REFRESCO_MS);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refrescoHandler.postDelayed(refrescoAuto, REFRESCO_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        refrescoHandler.removeCallbacks(refrescoAuto);
+    }
+
+    /** Actualización automática: sin la ruedita de carga y sin mensajes si falla (se reintenta al minuto). */
+    private boolean silencioso = false;
+
+    private void refrescarSolo() {
+        silencioso = true;
         cargarZonas();
     }
 
@@ -107,7 +143,9 @@ public class PrediccionSuministroActivity extends BaseActivity {
     }
 
     private void cargarZonas() {
-        swipeRefresh.setRefreshing(true);
+        final boolean esAuto = silencioso;
+        silencioso = false;
+        if (!esAuto) swipeRefresh.setRefreshing(true);
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerResumenZonas().enqueue(new Callback<ZonasSummaryResponse>() {
             @Override
@@ -120,7 +158,7 @@ public class PrediccionSuministroActivity extends BaseActivity {
                     return;
                 }
                 if (!response.isSuccessful() || response.body() == null) {
-                    Toast.makeText(PrediccionSuministroActivity.this,
+                    if (!esAuto) Toast.makeText(PrediccionSuministroActivity.this,
                             "No se pudieron cargar las zonas", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -133,7 +171,7 @@ public class PrediccionSuministroActivity extends BaseActivity {
             @Override
             public void onFailure(Call<ZonasSummaryResponse> call, Throwable t) {
                 swipeRefresh.setRefreshing(false);
-                Toast.makeText(PrediccionSuministroActivity.this,
+                if (!esAuto) Toast.makeText(PrediccionSuministroActivity.this,
                         "Sin conexión con el servidor", Toast.LENGTH_SHORT).show();
             }
         });

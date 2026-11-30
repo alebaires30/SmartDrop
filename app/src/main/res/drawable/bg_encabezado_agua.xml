@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barra de arriba de las pantallas: el mismo degradado de agua de la web con dos olas al pie
+     (en modo oscuro, océano de noche: los colores salen de values-night). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_agua" />
+    <item
+        android:height="12dp"
+        android:gravity="bottom|fill_horizontal"
+        android:drawable="@drawable/olas_agua" />
+</layer-list>

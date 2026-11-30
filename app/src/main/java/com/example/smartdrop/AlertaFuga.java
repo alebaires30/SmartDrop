@@ -62,6 +62,13 @@ public class AlertaFuga {
     @SerializedName("gotita")
     private String gotita;
 
+    @SerializedName("titulo")
+    private String titulo;
+
+    /** true cuando el administrador ya la marcó como atendida (Resuelta). */
+    @SerializedName("atendida")
+    private boolean atendida;
+
     public long getIdAlerta() { return idAlerta; }
     public String getFecha() { return fecha; }
     public String getPrioridad() { return prioridad; }
@@ -83,6 +90,8 @@ public class AlertaFuga {
     public String getAccion() { return accion; }
     /** El aviso contado por Gotita en una o dos frases, o null. */
     public String getGotita() { return gotita; }
+    public String getTitulo() { return titulo; }
+    public boolean isAtendida() { return atendida; }
 
     /** Pérdida estimada en L/h, o null si el servidor no la envió. */
     public Double getPerdidaEstimadaLph() {

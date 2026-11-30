@@ -45,6 +45,9 @@
             android:name=".PrediccionSuministroActivity"
             android:exported="false" />
         <activity
+            android:name=".HistorialPrediccionesActivity"
+            android:exported="false" />
+        <activity
             android:name=".ZonaPrediccionDetalleActivity"
             android:exported="false" />
         <activity

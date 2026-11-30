@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gotita un poco triste para "todavía no hay datos" (la misma de la web). Decorativa. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="@color/agua_claro"
+        android:fillType="evenOdd"
+        android:pathData="M32,4C32,4 12,27 12,41c0,11 9,19 20,19s20,-8 20,-19C52,27 32,4 32,4Z M23,39a2.6,3.3 0,1 0,5.2 0a2.6,3.3 0,1 0,-5.2 0Z M36,39a2.6,3.3 0,1 0,5.2 0a2.6,3.3 0,1 0,-5.2 0Z M25,51.5c2.5,-3.2 11.5,-3.2 14,0l-1.6,1.3c-2,-2.4 -8.8,-2.4 -10.8,0Z" />
+</vector>

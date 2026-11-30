@@ -12,7 +12,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
-        android:background="@color/surface"
+        android:background="@drawable/bg_encabezado_agua"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/space_1"
@@ -104,6 +104,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_3"
                 android:orientation="vertical" />
+
+            <!-- PB061: solo el admin lo ve, y solo si el reporte sigue pendiente -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAtender"
+                style="@style/Widget.SmartDrop.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:text="Atender"
+                android:visibility="gone"
+                app:icon="@drawable/ic_check_circle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdjuntarEvidencia"

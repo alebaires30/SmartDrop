@@ -54,11 +54,13 @@ public class RecomendacionesActivity extends BaseActivity {
     }
 
     private void cargarRecomendaciones() {
+        empezarCarga();
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerRecomendaciones().enqueue(new Callback<RecomendacionesResponse>() {
             @Override
             public void onResponse(Call<RecomendacionesResponse> call, Response<RecomendacionesResponse> response) {
-                if (!response.isSuccessful() || response.body() == null) return;
+                if (!response.isSuccessful() || response.body() == null) { cargaFallida(RecomendacionesActivity.this::cargarRecomendaciones); return; }
+                cargaLista();
                 RecomendacionesResponse r = response.body();
 
                 tvSaludo.setText(r.getSaludo());
@@ -70,7 +72,9 @@ public class RecomendacionesActivity extends BaseActivity {
             }
 
             @Override
-            public void onFailure(Call<RecomendacionesResponse> call, Throwable t) { }
+            public void onFailure(Call<RecomendacionesResponse> call, Throwable t) {
+                cargaFallida(RecomendacionesActivity.this::cargarRecomendaciones);
+            }
         });
     }
 

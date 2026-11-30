@@ -43,6 +43,10 @@ public class ValvulaActivity extends BaseActivity {
     private int idRol = 1;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable autoRefreshRunnable;
+    private Runnable relojActualizado;
+    private TextView tvActualizado;
+    /** Hora de la última vez que el estado llegó bien del servidor (0 = todavía no). */
+    private long ultimaActualizacion = 0;
     /** Evita mandar dos comandos físicos a la vez (doble toque): el servidor además limita los comandos por minuto. */
     private boolean comandoEnCurso = false;
 
@@ -68,6 +72,7 @@ public class ValvulaActivity extends BaseActivity {
 
         // Vistas
         tvEstadoDetalle = findViewById(R.id.tvValvulaEstadoDetalle);
+        tvActualizado = findViewById(R.id.tvValvulaActualizado);
         tvTiempoRestante = findViewById(R.id.tvTiempoRestanteAdmin);
         tvMensajeSoloAdmin = findViewById(R.id.tvMensajeSoloAdmin);
         tvAdvertenciaLogs = findViewById(R.id.tvAdvertenciaLogs);
@@ -131,18 +136,33 @@ public class ValvulaActivity extends BaseActivity {
                 handler.postDelayed(this, 10000);
             }
         };
+
+        // "Actualizado hace X segundos": se recalcula cada segundo con la hora de la última revisión.
+        relojActualizado = new Runnable() {
+            @Override
+            public void run() {
+                if (ultimaActualizacion > 0) {
+                    long segundos = Math.max(0, (System.currentTimeMillis() - ultimaActualizacion) / 1000);
+                    tvActualizado.setText("Actualizado hace " + segundos + (segundos == 1 ? " segundo" : " segundos"));
+                    tvActualizado.setVisibility(View.VISIBLE);
+                }
+                handler.postDelayed(this, 1000);
+            }
+        };
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         handler.post(autoRefreshRunnable);
+        handler.post(relojActualizado);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(autoRefreshRunnable);
+        handler.removeCallbacks(relojActualizado);
     }
 
     @Override
@@ -163,12 +183,19 @@ public class ValvulaActivity extends BaseActivity {
     }
 
     private void cargarEstado() {
+        empezarCarga();
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerEstadoValvula(idValvula).enqueue(new Callback<ValvulaEstadoResponse>() {
             @Override
             public void onResponse(Call<ValvulaEstadoResponse> call, Response<ValvulaEstadoResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    if (response.code() != ErrorApi.DEMASIADAS_SOLICITUDES) cargaFallida(ValvulaActivity.this::cargarEstado);
+                    return;
+                }
+                cargaLista();
+                {
                     ValvulaEstadoResponse estadoData = response.body();
+                    ultimaActualizacion = System.currentTimeMillis();
                     String estado = estadoData.getEstadoActual();
                     boolean abierta = "abierta".equalsIgnoreCase(estado);
 
@@ -189,7 +216,8 @@ public class ValvulaActivity extends BaseActivity {
 
             @Override
             public void onFailure(Call<ValvulaEstadoResponse> call, Throwable t) {
-                // Silencioso en polling
+                // Se refresca cada pocos segundos: el aviso sale una sola vez y se quita al volver la conexión.
+                cargaFallida(ValvulaActivity.this::cargarEstado);
             }
         });
     }
@@ -363,7 +391,7 @@ public class ValvulaActivity extends BaseActivity {
                     }
                 } else if (response.code() != ErrorApi.DEMASIADAS_SOLICITUDES) {
                     // Con 429 no se insiste con un aviso: el siguiente refresco (10 s) lo vuelve a intentar.
-                    Toast.makeText(ValvulaActivity.this, "Error al obtener historial: " + ErrorApi.de(response), Toast.LENGTH_SHORT).show();
+                    cargaFallida(ValvulaActivity.this::cargarHistorialValvula);
                 }
             }
 

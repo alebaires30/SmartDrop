@@ -1,6 +1,8 @@
 package com.example.smartdrop;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
@@ -82,6 +84,36 @@ public class ZonaPrediccionDetalleActivity extends BaseActivity {
         if (zoneName != null) tvTitulo.setText(zoneName);
 
         api = ApiClient.getClientAutenticado(this).create(ApiService.class);
+        cargarEstado();
+        cargarTrayectoria();
+        cargarConsumo();
+    }
+
+
+    // PB058: los datos se actualizan solos cada minuto mientras la pantalla está a la vista.
+    private static final long REFRESCO_MS = 60_000;
+    private final Handler refrescoHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refrescoAuto = new Runnable() {
+        @Override
+        public void run() {
+            refrescarSolo();
+            refrescoHandler.postDelayed(this, REFRESCO_MS);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refrescoHandler.postDelayed(refrescoAuto, REFRESCO_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        refrescoHandler.removeCallbacks(refrescoAuto);
+    }
+
+    private void refrescarSolo() {
         cargarEstado();
         cargarTrayectoria();
         cargarConsumo();

@@ -13,6 +13,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -143,6 +144,30 @@ public final class AnimacionesAgua {
         llenar.setDuration(1100);
         llenar.setInterpolator(new DecelerateInterpolator());
         llenar.start();
+    }
+
+    /**
+     * El número sube de 0 a su valor la primera vez que se muestra (como en la web). Las siguientes
+     * actualizaciones se ponen directo para no marear. formato lleva un solo número, p. ej. "%.1f L".
+     */
+    public static void contar(TextView texto, double valor, String formato) {
+        java.util.Locale idioma = java.util.Locale.getDefault();
+        if (!activas(texto.getContext()) || texto.getTag(R.id.numero_contado) != null || valor == 0) {
+            texto.setTag(R.id.numero_contado, Boolean.TRUE);
+            texto.setText(String.format(idioma, formato, valor));
+            return;
+        }
+        texto.setTag(R.id.numero_contado, Boolean.TRUE);
+        ValueAnimator conteo = ValueAnimator.ofFloat(0f, 1f);
+        conteo.setDuration(800);
+        conteo.setInterpolator(new DecelerateInterpolator(1.6f));
+        conteo.addUpdateListener(a -> texto.setText(String.format(idioma, formato, valor * (float) a.getAnimatedValue())));
+        conteo.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                texto.setText(String.format(idioma, formato, valor));
+            }
+        });
+        conteo.start();
     }
 
     private static void cancelarAlSalir(View vista, List<Animator> animaciones) {

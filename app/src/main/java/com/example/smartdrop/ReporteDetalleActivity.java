@@ -48,6 +48,8 @@ public class ReporteDetalleActivity extends BaseActivity {
     private LinearLayout layoutAdjuntos;
     private TextView tvTipo, tvDescripcion, tvEstado, tvUbicacion, tvRespuestaAdmin;
     private View cardRespuesta;
+    private boolean esAdmin = false;
+    private View btnAtender;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable tareaChat;
 
@@ -82,6 +84,9 @@ public class ReporteDetalleActivity extends BaseActivity {
         View btnAdjuntarEvidencia = findViewById(R.id.btnAdjuntarEvidencia);
 
         btnVolver.setOnClickListener(v -> finish());
+        esAdmin = getIntent().getBooleanExtra("es_admin", false);
+        btnAtender = findViewById(R.id.btnAtender);
+        btnAtender.setOnClickListener(v -> atender());
         btnAdjuntarEvidencia.setOnClickListener(v ->
                 selectorEvidencia.launch(new String[]{"image/*", "video/*"}));
 
@@ -117,6 +122,7 @@ public class ReporteDetalleActivity extends BaseActivity {
     }
 
     private void cargarDetalle() {
+        empezarCarga();
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerReporteDetalle(idReporte).enqueue(new Callback<ReporteDetalleResponse>() {
             @Override
@@ -126,6 +132,7 @@ public class ReporteDetalleActivity extends BaseActivity {
                     return;
                 }
                 errorMostrado = false;
+                cargaLista();
                 Reporte reporte = response.body().getReporte();
                 if (reporte != null) pintarReporte(reporte);
                 int antes = chatAdapter.getItemCount();
@@ -142,10 +149,37 @@ public class ReporteDetalleActivity extends BaseActivity {
         });
     }
 
+    /** PB061: el admin toma el reporte; pasa a "En proceso" y al autor le llega el aviso. */
+    private void atender() {
+        btnAtender.setEnabled(false);
+        ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
+        api.atenderReporte(idReporte).enqueue(new Callback<okhttp3.ResponseBody>() {
+            @Override
+            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                btnAtender.setEnabled(true);
+                if (!response.isSuccessful()) {
+                    Toast.makeText(ReporteDetalleActivity.this,
+                            "No se pudo atender el reporte. Inténtalo de nuevo.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                btnAtender.setVisibility(View.GONE);
+                Toast.makeText(ReporteDetalleActivity.this, "Reporte en proceso.", Toast.LENGTH_SHORT).show();
+                cargarDetalle();
+            }
+
+            @Override
+            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                btnAtender.setEnabled(true);
+                Toast.makeText(ReporteDetalleActivity.this, ErrorApi.SIN_CONEXION, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /** El chat se refresca cada 3 s: el aviso (con Reintentar) sale una sola vez y no se borra solo. */
     private void avisarErrorUnaVez(String mensaje) {
         if (errorMostrado) return;
         errorMostrado = true;
-        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
+        cargaFallida(this::cargarDetalle);
     }
 
     private void pintarReporte(Reporte reporte) {
@@ -153,6 +187,7 @@ public class ReporteDetalleActivity extends BaseActivity {
         tvDescripcion.setText(reporte.getDescripcion());
         tvEstado.setText(reporte.getEstadoLabel());
         ColorSeveridad.aplicarPill(tvEstado, ColorSeveridad.deEstadoReporte(reporte.getEstado()));
+        btnAtender.setVisibility(esAdmin && "pendiente".equals(reporte.getEstado()) ? View.VISIBLE : View.GONE);
         tvUbicacion.setText(reporte.getUbicacion() != null && !reporte.getUbicacion().isEmpty()
                 ? reporte.getUbicacion() : "");
         tvUbicacion.setVisibility(reporte.getUbicacion() != null && !reporte.getUbicacion().isEmpty()

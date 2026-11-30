@@ -61,16 +61,18 @@ public class PresionActivity extends BaseActivity {
     private void cargarPresion() {
         if (cargaEnProgreso) return;
         cargaEnProgreso = true;
+        empezarCarga();
 
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerEstadoAgua().enqueue(new Callback<EstadoAguaResponse>() {
             @Override
             public void onResponse(Call<EstadoAguaResponse> call, Response<EstadoAguaResponse> response) {
                 cargaEnProgreso = false;
-                if (!response.isSuccessful() || response.body() == null || response.body().getPresion() == null) return;
+                if (!response.isSuccessful() || response.body() == null || response.body().getPresion() == null) { cargaFallida(PresionActivity.this::cargarPresion); return; }
+                cargaLista();
                 PresionData p = response.body().getPresion();
 
-                tvPresionActual.setText(String.format(java.util.Locale.getDefault(), "%.1f %s", p.getValor(), p.getUnidad()));
+                AnimacionesAgua.contar(tvPresionActual, p.getValor(), "%.1f " + String.valueOf(p.getUnidad()).replace("%", "%%"));
                 tvEstadoPresion.setText(p.getEstado());
                 ColorSeveridad.aplicarPill(tvEstadoPresion, p.getColor());
                 tvDescripcionPresion.setText(p.getDescripcion());
@@ -81,6 +83,7 @@ public class PresionActivity extends BaseActivity {
             @Override
             public void onFailure(Call<EstadoAguaResponse> call, Throwable t) {
                 cargaEnProgreso = false;
+                cargaFallida(PresionActivity.this::cargarPresion);
             }
 
         });

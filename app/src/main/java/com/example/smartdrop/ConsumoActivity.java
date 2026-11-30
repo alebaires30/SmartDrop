@@ -88,24 +88,36 @@ public class ConsumoActivity extends BaseActivity {
         cargarConsumo();
     }
 
+    private boolean yaCelebro = false;
+
     private void cargarConsumo() {
+        empezarCarga();
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerConsumo(periodoActual).enqueue(new Callback<ConsumoResponse>() {
             @Override
             public void onResponse(Call<ConsumoResponse> call, Response<ConsumoResponse> response) {
-                if (!response.isSuccessful() || response.body() == null) return;
+                if (!response.isSuccessful() || response.body() == null) { cargaFallida(ConsumoActivity.this::cargarConsumo); return; }
+                cargaLista();
                 ConsumoResponse r = response.body();
 
                 tvEstadoConsumo.setText(r.getEstadoTexto());
                 ColorSeveridad.aplicarPill(tvEstadoConsumo, r.getColor());
-                tvConsumoTotal.setText(String.format(java.util.Locale.getDefault(), "%.1f %s", r.getConsumoTotal(), r.getUnidad()));
+                AnimacionesAgua.contar(tvConsumoTotal, r.getConsumoTotal(), "%.1f " + String.valueOf(r.getUnidad()).replace("%", "%%"));
                 tvComparacion.setText(r.getComparacion() != null ? r.getComparacion().getTexto() : "");
+                // Si gastó menos que antes, Gotita lo celebra (una vez por visita).
+                if (!yaCelebro && r.getComparacion() != null && r.getComparacion().getPorcentaje() != null
+                        && r.getComparacion().getPorcentaje() < 0) {
+                    yaCelebro = true;
+                    animoGotita("celebrando", 6000);
+                }
 
                 pintarGrafica(r);
             }
 
             @Override
-            public void onFailure(Call<ConsumoResponse> call, Throwable t) { }
+            public void onFailure(Call<ConsumoResponse> call, Throwable t) {
+                cargaFallida(ConsumoActivity.this::cargarConsumo);
+            }
         });
     }
 

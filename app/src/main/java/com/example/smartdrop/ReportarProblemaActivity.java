@@ -282,9 +282,20 @@ public class ReportarProblemaActivity extends BaseActivity {
 
     private void enviarReporte() {
         String descripcion = etDescripcion.getText().toString().trim();
-        if (tipoSeleccionado == null || descripcion.length() < 10) {
-            Toast.makeText(this, "Selecciona el tipo y describe el problema (mín. 10 caracteres)",
+        // Sin tipo de problema o sin descripción no se envía nada (PB059).
+        // El mensaje es el que pide la historia; además se marca el campo que falta (debajo de la caja).
+        if (tipoSeleccionado == null || descripcion.isEmpty()) {
+            Toast.makeText(this, "Por favor, complete todos los campos obligatorios",
                     Toast.LENGTH_LONG).show();
+            if (descripcion.isEmpty()) {
+                CamposFormulario.error(etDescripcion, "Cuéntanos qué pasa");
+                etDescripcion.requestFocus();
+            }
+            return;
+        }
+        if (descripcion.length() < 10) {
+            CamposFormulario.error(etDescripcion, "Describe el problema con al menos 10 caracteres");
+            etDescripcion.requestFocus();
             return;
         }
         btnEnviar.setEnabled(false);
@@ -320,7 +331,7 @@ public class ReportarProblemaActivity extends BaseActivity {
                 btnEnviar.setEnabled(true);
                 btnEnviar.setText(R.string.enviar_reporte);
                 if (response.isSuccessful() && response.body() != null && response.body().isOk()) {
-                    String mensaje = "Reporte enviado. El equipo lo revisará pronto.";
+                    String mensaje = "Reporte recibido correctamente";
                     List<String> errores = response.body().getAdjuntosErrores();
                     if (errores != null && !errores.isEmpty()) {
                         mensaje += "\nNo se guardó: " + TextUtils.join(" ", errores);

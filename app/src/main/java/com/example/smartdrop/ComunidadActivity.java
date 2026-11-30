@@ -65,19 +65,20 @@ public class ComunidadActivity extends BaseActivity {
     }
 
     private void cargarComunidad() {
+        empezarCarga();
         ApiService api = ApiClient.getClientAutenticado(this).create(ApiService.class);
         api.obtenerReportesComunidad().enqueue(new Callback<ReporteListResponse>() {
             @Override
             public void onResponse(Call<ReporteListResponse> call, Response<ReporteListResponse> response) {
-                if (!response.isSuccessful() || response.body() == null || !response.body().isOk()) return;
+                if (!response.isSuccessful() || response.body() == null || !response.body().isOk()) { cargaFallida(ComunidadActivity.this::cargarComunidad); return; }
+                cargaLista();
                 adapter.setReportes(response.body().getReportes());
                 tvVacio.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onFailure(Call<ReporteListResponse> call, Throwable t) {
-                Toast.makeText(ComunidadActivity.this,
-                        "Sin conexión al cargar la comunidad", Toast.LENGTH_SHORT).show();
+                cargaFallida(ComunidadActivity.this::cargarComunidad);
             }
         });
     }
